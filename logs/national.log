@@ -1,0 +1,23 @@
+2026-12-10 19:47:51,197 joint_forests.national INFO areas.json: 46 areas, 1 computed
+Site ready: 16 MB
+2026-12-10 19:47:53,343 joint_forests.national INFO areas.json: 46 areas, 1 computed
+2026-12-10 19:47:53,449 pyogrio._io INFO Created 379 records
+2026-12-10 19:47:53,476 pyogrio._io INFO Created 300 records
+2026-12-10 19:47:53,504 pyogrio._io INFO Created 25 records
+2026-12-10 19:47:53,524 pyogrio._io INFO Created 25 records
+2026-12-10 19:47:53,546 pyogrio._io INFO Created 147 records
+2026-12-10 19:47:53,572 pyogrio._io INFO Created 145 records
+2026-12-10 19:47:53,592 pyogrio._io INFO Created 4 records
+2026-12-10 19:47:53,611 pyogrio._io INFO Created 4 records
+2026-12-10 19:47:53,631 pyogrio._io INFO Created 21 records
+2026-12-10 19:47:53,653 pyogrio._io INFO Created 21 records
+2026-12-10 19:47:53,674 pyogrio._io INFO Created 2 records
+2026-12-10 19:47:53,693 pyogrio._io INFO Created 2 records
+2026-12-10 19:47:53,713 pyogrio._io INFO Created 1 records
+2026-12-10 19:47:53,738 pyogrio._io INFO Created 1 records
+2026-12-10 19:47:53,759 pyogrio._io INFO Created 1 records
+2026-12-10 19:47:53,780 pyogrio._io INFO Created 1 records
+2026-12-10 19:47:53,802 pyogrio._io INFO Created 1 records
+2026-12-10 19:47:53,974 pyogrio._io INFO Created 241 records
+2026-12-10 19:47:54,020 pyogrio._io INFO Created 167 records
+2026-12-10 19:47:54,029 joint_forests.national INFO Database written to dist/joint_forests_italia.gpkg

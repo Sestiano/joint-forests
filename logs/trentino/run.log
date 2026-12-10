@@ -1,0 +1,58 @@
+2026-12-10 19:33:40,069 joint_forests.download INFO Downloading https://sdi.eea.europa.eu/data/be2142b0-7dc4-42e3-afac-f7cc5f1a9ac6
+2026-12-10 19:33:40,872 joint_forests.natura WARNING Natura 2000 not available: 503 Server Error: Service Temporarily Unavailable for url: https://sdi.eea.europa.eu/data/be2142b0-7dc4-42e3-afac-f7cc5f1a9ac6
+2026-12-10 19:33:41,194 joint_forests INFO Area Trentino (regione, 6205 km2)
+2026-12-10 19:33:41,405 joint_forests INFO Grid 3253 x 3872 cells at 30 m
+2026-12-10 19:33:49,198 rasterio._err WARNING CPLE_AppDefined:Value 242 in the source dataset has been changed to 241 in the destination dataset to avoid being treated as NoData. To avoid this, select a different NoData value for the destination dataset.
+2026-12-10 19:33:50,393 rasterio._err WARNING CPLE_AppDefined:Value 239 in the source dataset has been changed to 238 in the destination dataset to avoid being treated as NoData. To avoid this, select a different NoData value for the destination dataset.
+2026-12-10 19:33:51,587 rasterio._err WARNING CPLE_AppDefined:Value 233 in the source dataset has been changed to 232 in the destination dataset to avoid being treated as NoData. To avoid this, select a different NoData value for the destination dataset.
+/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/rasterio/__init__.py:377: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+2026-12-10 19:34:27,466 joint_forests INFO 1120 background tiles in 35 s
+2026-12-10 19:34:30,078 joint_forests INFO Profile Piccoli mammiferi forestali
+2026-12-10 19:34:32,601 joint_forests INFO Forest 380792 ha; 241 patches >= 5 ha covering 374996 ha
+2026-12-10 19:34:38,840 joint_forests INFO 379 least-cost links in 6 s
+2026-12-10 19:34:39,507 joint_forests INFO Prioritized 26 of 300 candidates in 0 s
+2026-12-10 19:34:41,240 joint_forests INFO Corridor bands in 2 s
+2026-12-10 19:34:41,249 joint_forests INFO Stats: {'study_area_km2': 6205.5, 'forest_ha': 380792, 'reference_forest_ha': 390463, 'patches': 241, 'patch_area_ha': 374996, 'largest_patches_ha': [191543, 178675], 'links': 379, 'functional_links': 2, 'eca_ha': 262700, 'eca_after_all_ha': 263955, 'candidates': 300, 'prioritized': 26, 'total_cost_eur': 828800}
+2026-12-10 19:37:51,062 joint_forests INFO Robustness over 20 runs in 190 s
+2026-12-10 19:37:51,062 joint_forests INFO Profile Capriolo
+2026-12-10 19:37:53,575 joint_forests INFO Forest 380792 ha; 105 patches >= 10 ha covering 374035 ha
+2026-12-10 19:37:59,329 joint_forests INFO 147 least-cost links in 6 s
+2026-12-10 19:37:59,649 joint_forests INFO Prioritized 4 of 145 candidates in 0 s
+2026-12-10 19:38:00,083 joint_forests INFO Corridor bands in 0 s
+2026-12-10 19:38:00,091 joint_forests INFO Stats: {'study_area_km2': 6205.5, 'forest_ha': 380792, 'reference_forest_ha': 390463, 'patches': 105, 'patch_area_ha': 374035, 'largest_patches_ha': [191543, 178675], 'links': 147, 'functional_links': 118, 'eca_ha': 279170, 'eca_after_all_ha': 291063, 'candidates': 145, 'prioritized': 4, 'total_cost_eur': 3936000}
+2026-12-10 19:40:52,066 joint_forests INFO Robustness over 20 runs in 172 s
+2026-12-10 19:40:52,066 joint_forests INFO Profile Cervo
+2026-12-10 19:40:54,582 joint_forests INFO Forest 380792 ha; 16 patches >= 50 ha covering 372393 ha
+2026-12-10 19:40:59,895 joint_forests INFO 21 least-cost links in 5 s
+2026-12-10 19:40:59,968 joint_forests INFO Prioritized 2 of 21 candidates in 0 s
+2026-12-10 19:41:00,133 joint_forests INFO Corridor bands in 0 s
+2026-12-10 19:41:00,141 joint_forests INFO Stats: {'study_area_km2': 6205.5, 'forest_ha': 380792, 'reference_forest_ha': 390463, 'patches': 16, 'patch_area_ha': 372393, 'largest_patches_ha': [191543, 178675], 'links': 21, 'functional_links': 19, 'eca_ha': 327498, 'eca_after_all_ha': 341797, 'candidates': 21, 'prioritized': 2, 'total_cost_eur': 2658400}
+2026-12-10 19:43:40,679 joint_forests INFO Robustness over 20 runs in 161 s
+2026-12-10 19:43:40,679 joint_forests INFO Profile Orso bruno
+2026-12-10 19:43:43,260 joint_forests INFO Forest 380792 ha; 2 patches >= 500 ha covering 370219 ha
+2026-12-10 19:43:48,680 joint_forests INFO 1 least-cost links in 5 s
+2026-12-10 19:43:48,718 joint_forests INFO Prioritized 1 of 1 candidates in 0 s
+2026-12-10 19:43:48,812 joint_forests INFO Corridor bands in 0 s
+2026-12-10 19:43:48,820 joint_forests INFO Stats: {'study_area_km2': 6205.5, 'forest_ha': 380792, 'reference_forest_ha': 390463, 'patches': 2, 'patch_area_ha': 370219, 'largest_patches_ha': [191543, 178675], 'links': 1, 'functional_links': 1, 'eca_ha': 346947, 'eca_after_all_ha': 363472, 'candidates': 1, 'prioritized': 1, 'total_cost_eur': 2084000}
+2026-12-10 19:46:27,840 joint_forests INFO Robustness over 20 runs in 159 s
+2026-12-10 19:46:56,900 pyogrio._io INFO Created 379 records
+2026-12-10 19:46:56,935 pyogrio._io INFO Created 300 records
+2026-12-10 19:46:56,953 pyogrio._io INFO Created 25 records
+2026-12-10 19:46:56,969 pyogrio._io INFO Created 25 records
+2026-12-10 19:46:56,986 pyogrio._io INFO Created 147 records
+2026-12-10 19:46:57,017 pyogrio._io INFO Created 145 records
+2026-12-10 19:46:57,033 pyogrio._io INFO Created 4 records
+2026-12-10 19:46:57,049 pyogrio._io INFO Created 4 records
+2026-12-10 19:46:57,067 pyogrio._io INFO Created 21 records
+2026-12-10 19:46:57,091 pyogrio._io INFO Created 21 records
+2026-12-10 19:46:57,108 pyogrio._io INFO Created 2 records
+2026-12-10 19:46:57,127 pyogrio._io INFO Created 2 records
+2026-12-10 19:46:57,147 pyogrio._io INFO Created 1 records
+2026-12-10 19:46:57,169 pyogrio._io INFO Created 1 records
+2026-12-10 19:46:57,186 pyogrio._io INFO Created 1 records
+2026-12-10 19:46:57,203 pyogrio._io INFO Created 1 records
+2026-12-10 19:46:57,221 pyogrio._io INFO Created 1 records
+2026-12-10 19:46:57,268 pyogrio._io INFO Created 241 records
+2026-12-10 19:46:57,296 pyogrio._io INFO Created 167 records
+2026-12-10 19:46:57,332 joint_forests INFO Done

@@ -1,0 +1,11 @@
+2026-12-10 19:09:34,120 joint_forests.download INFO Downloading https://download.geofabrik.de/europe/italy-latest.osm.pbf
+2026-12-10 19:30:38,827 joint_forests.osm INFO OSM roads: 380439 features
+2026-12-10 19:30:48,907 joint_forests.osm INFO OSM railways: 65444 features
+2026-12-10 19:30:53,799 joint_forests.osm INFO OSM rivers: 7394 features
+2026-12-10 19:31:53,860 joint_forests.osm INFO OSM orchards: 414039 features
+2026-12-10 19:32:33,636 joint_forests.osm INFO OSM admin: 8175 features
+2026-12-10 19:32:35,499 joint_forests.osm INFO OSM places: 15901 features
+2026-12-10 19:32:46,678 joint_forests.osm INFO OSM protected: 3623 features
+2026-12-10 19:32:46,722 joint_forests.download INFO Downloading https://sdi.eea.europa.eu/data/be2142b0-7dc4-42e3-afac-f7cc5f1a9ac6
+2026-12-10 19:32:47,439 joint_forests.natura WARNING Natura 2000 not available: 503 Server Error: Service Temporarily Unavailable for url: https://sdi.eea.europa.eu/data/be2142b0-7dc4-42e3-afac-f7cc5f1a9ac6
+["trentino"]
