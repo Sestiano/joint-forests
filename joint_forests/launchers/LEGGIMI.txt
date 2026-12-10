@@ -1,0 +1,25 @@
+{title}
+Versione dei dati: {generated}
+
+COME APRIRE IL SITO
+La mappa ha bisogno di un piccolo server sul tuo computer: aprendo index.html con un doppio clic il browser la blocca.
+
+- Windows: doppio clic su "Avvia su Windows.bat". Se Windows avvisa che il file viene da Internet, scegli "Ulteriori informazioni" e poi "Esegui comunque".
+- Mac: clic destro su "Avvia su Mac.command" e poi "Apri" (la prima volta macOS chiede conferma). Serve Python 3.
+- Linux: da terminale, sh avvia.sh. Serve Python 3.
+
+Si apre il browser sul sito. Lascia aperta la finestra nera mentre lo usi; chiudila per fermarlo.
+Il sito funziona anche senza connessione a Internet: tutto quello che serve è in questa cartella.
+Nessun dato esce dal computer.
+
+COSA C'È NELLA CARTELLA
+- sito/                     il sito; sito/data/joint_forests.gpkg contiene tutti gli strati per QGIS
+- LICENZE.md               licenze dei dati e dei componenti usati, con le diciture obbligatorie
+- LICENSE                  licenza del software (GNU AGPL 3.0)
+
+LICENZE
+© {year} {owner}. Il software è libero, con licenza GNU AGPL 3.0: si può usare, studiare, modificare e
+ridistribuire alle condizioni della licenza. I risultati sono con licenza CC BY 4.0, tranne i dati
+derivati da OpenStreetMap, con licenza ODbL (vedi LICENZE.md).
+
+Resistenze, distanze e costi sono valori indicativi, da tarare con esperti prima di qualsiasi decisione.

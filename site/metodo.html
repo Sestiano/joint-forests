@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come funziona – Corridoi ecologici</title>
+<meta name="claude:search" content="Pagina che spiega il metodo della mappa dei corridoi ecologici: dati di copertura del suolo, superficie di resistenza, percorsi a costo minimo, Probability of Connectivity e scelta dei corridoi con un budget. Testo continuo con una tabella dei parametri usati.">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto}
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) 20px}
+.doc h1{font-size:36px;margin-bottom:12px}.doc h2{font-size:22px;margin:32px 0 8px}
+.doc p{margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 16px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<article class="doc">
+<p><a href="index.html">← Torna alla mappa</a></p>
+<h1>Come funziona</h1>
+<p>La mappa individua i punti in cui il bosco dell'area di studio (<span data-area>Trentino</span>) è interrotto e propone dove ricucirlo, in ordine di convenienza: prima i corridoi che aumentano di più la connettività per ogni euro speso. Tutti i parametri usati sono elencati in fondo.</p>
+
+<h2>1. Dove c'è bosco</h2>
+<p>La mappa di sfondo è costruita con gli stessi dati: copertura del suolo colorata e rilievo ombreggiato dal modello del terreno Copernicus GLO-30, con fiumi, strade, ferrovie, aree protette e nomi dei paesi da OpenStreetMap.</p>
+<p>La copertura del suolo viene dalla carta ESA WorldCover 2021 (10 m, ottenuta da immagini Sentinel-1 e Sentinel-2), riportata su una griglia metrica. Le celle di copertura arborea formano le macchie di bosco; si considerano solo quelle sopra una superficie minima. Solo autostrade, superstrade e ferrovie dividono un bosco in due macchie; gallerie e viadotti non sono barriere, perché gli animali ci passano sopra o sotto. Frutteti e vigneti, che da satellite sembrano bosco, vengono riconosciuti con OpenStreetMap ed esclusi. Dove esiste un dato ufficiale di superficie forestale, la pagina principale lo confronta con la superficie rilevata.</p>
+
+<h2>2. Quanto costa muoversi, specie per specie</h2>
+<p>A ogni cella si assegna una resistenza, cioè quanto è difficile attraversarla rispetto al bosco, che vale 1. Sopra la copertura del suolo si sovrappongono fiumi, strade principali e ferrovie da OpenStreetMap. Le resistenze dipendono dalla specie: la mappa offre quattro profili (piccoli mammiferi forestali, capriolo, cervo, orso bruno), ciascuno con le sue resistenze, la sua distanza di dispersione e la superficie minima di una macchia utile. I valori sono indicativi, nell'ordine di grandezza usato negli studi di connettività, e vanno tarati con esperti e dati di presenza.</p>
+
+<h2>3. I collegamenti esistenti</h2>
+<p>Da tutte le macchie si propaga contemporaneamente un fronte di costo (algoritmo di Dijkstra sulla griglia). Dove due fronti si incontrano, le due macchie sono vicine in termini di costo e il percorso a costo minimo che le unisce diventa un collegamento, come in Linkage Mapper. La lunghezza efficace di un collegamento è la somma delle resistenze lungo il percorso, in metri equivalenti di bosco.</p>
+
+<h2>4. Quanto è connessa la rete</h2>
+<p>La probabilità che un animale passi da una macchia all'altra decresce con la distanza efficace, con valore 0,5 alla distanza mediana di dispersione. I collegamenti con probabilità sopra il 50% sono considerati funzionanti, ma possono comunque ricevere un corridoio che li rafforzi, se il guadagno per euro lo giustifica: tra due macchie grandi può valere più che raggiungere una macchia piccola e isolata. La connettività dell'insieme è misurata con la Probability of Connectivity (Saura e Pascual-Hortal, 2007), che tiene conto sia della superficie delle macchie sia dei percorsi migliori tra tutte le coppie. La sua radice quadrata è il bosco connesso equivalente (ECA): la superficie di un'unica macchia perfettamente connessa che darebbe la stessa connettività.</p>
+
+<h2>5. I corridoi proposti</h2>
+<p>Per ogni collegamento si immagina un intervento lungo il percorso, per la larghezza indicata: piantare specie arboree native su prati, coltivi, arbusteti e suolo nudo; in frutteti e vigneti realizzare siepi e fasce alberate, con un costo a ettaro più alto perché si tratta di terreno produttivo; costruire un passaggio per la fauna dove il percorso attraversa strade e ferrovie. Aree urbanizzate e acqua restano come sono. Il costo è indicativo: superficie da piantare per un costo a ettaro, più un costo fisso per ogni passaggio.</p>
+<p>L'ordine di priorità è costruito un corridoio alla volta: a ogni passo si sceglie quello con il guadagno di connettività più alto per euro, tenendo conto dei corridoi già scelti, perché due corridoi vicini possono servire alle stesse macchie. Il cursore del budget prende i corridoi in quest'ordine finché il costo cumulato rientra nel budget.</p>
+
+<h2>6. La scheda di ogni corridoio</h2>
+<p>Per ogni corridoio la scheda riporta comuni attraversati, quota dal modello digitale del terreno Copernicus, uso del suolo lungo il percorso, attraversamenti con il nome di strade e ferrovie, aree protette entro un chilometro, costi e guadagno di connettività. Le specie native consigliate dipendono dalla fascia altitudinale (collinare, montana, subalpina), con l'aggiunta di specie ripariali dove si attraversa un corso d'acqua e di arbusti da siepe nei coltivi: sono liste indicative da verificare sulla cartografia forestale locale. Per i corridoi principali la relazione è scritta da un modello linguistico aperto (Gemma 4 E4B), eseguito in locale durante l'elaborazione dei dati, usando solo i dati della scheda; un controllo automatico la scarta se nomina specie che non sono nelle liste. Nessun dato viene inviato a servizi esterni.</p>
+
+<h2>7. Fascia del corridoio e punto più stretto</h2>
+<p>Il percorso a costo minimo è una linea larga una cella, ma un animale non segue una linea. Per ogni corridoio proposto si calcola quindi la fascia dei percorsi quasi altrettanto buoni: le celle fuori dalle macchie attraverso cui si va da una macchia all'altra spendendo al massimo il 10% in più del percorso migliore, o almeno quanto cinque celle del terreno tipico del percorso, perché i corridoi brevi non si riducano alla sola linea (il least-cost corridor di Linkage Mapper). Lungo il percorso si misura poi la larghezza della fascia, come diametro del cerchio più grande che ci sta dentro, e si segnala il punto più stretto: è lì che un'urbanizzazione o una recinzione chiuderebbe il passaggio, ed è lì che conviene acquistare o vincolare il terreno o realizzare il passaggio per la fauna. Il metodo usa solo i costi minimi; un'analisi a circuiti (Circuitscape) darebbe una stima più fine dei punti critici.</p>
+
+<h2>8. Robustezza della proposta</h2>
+<p>Le resistenze sono incerte. Per ogni specie l'analisi viene ripetuta più volte cambiando a caso ogni resistenza, tranne quella del bosco, entro un fattore 1,5 in più o in meno; la scheda riporta in quanti di questi scenari il corridoio viene ancora proposto. Un corridoio proposto in quasi tutti gli scenari dipende poco dalla taratura; uno proposto di rado va verificato prima degli altri.</p>
+
+<h2>9. Corridoi per più specie</h2>
+<p>Due corridoi di specie diverse sono considerati lo stesso tratto quando le loro fasce si sovrappongono per almeno un quarto della più piccola. La vista «Più specie» mostra questi tratti, ordinati per numero di specie servite: con un budget unico sono i candidati migliori.</p>
+
+<h2>10. Comuni e dati scaricabili</h2>
+<p>La ricerca per comune mostra il confine, la superficie e la quota di bosco del comune e filtra i corridoi che lo attraversano. Tutti gli strati (confine, macchie, comuni, collegamenti, corridoi, fasce e punti più stretti per ogni specie) si scaricano in un unico GeoPackage nelle coordinate UTM dell'area, da aprire in QGIS; ogni scheda si scarica anche in GeoJSON.</p>
+
+<h2>11. Tutta Italia, area per area</h2>
+<p>Le aree di studio sono le regioni, con le province autonome di Trento e Bolzano separate, e i parchi nazionali, ricavati da OpenStreetMap. Ogni area viene calcolata da sola, con lo stesso metodo e gli stessi parametri, nel proprio fuso UTM. La pagina iniziale mostra tutte le aree con le cifre principali; ogni area calcolata si apre con la mappa e le schede complete. Il Trentino è il caso studio.</p>
+
+<h2>Limiti</h2>
+<p>Resistenze e costi sono valori di partenza, non misure: vanno tarati con esperti e, dove esistono, con dati di presenza o di movimento delle specie. WorldCover ha un'accuratezza complessiva intorno al 77% e può confondere alcune coltivazioni arboree con il bosco. L'analisi di ogni area si ferma al suo confine, quindi i boschi e i corridoi oltre confine non contano. I percorsi sono calcolati a 30 m: per la progettazione esecutiva serve un rilievo sul posto.</p>
+
+<h2>Parametri di questa versione</h2>
+<table><tbody id="params"><tr><td>Caricamento…</td></tr></tbody></table>
+<h2>Profili di specie</h2>
+<div class="scroll"><table><thead><tr><th>Profilo</th><th>Dispersione mediana</th><th>Macchia minima</th><th>Resistenze (prato, coltivo, urbanizzato, autostrada)</th></tr></thead><tbody id="profiles-table"></tbody></table></div>
+
+<h2>Dati e licenze</h2>
+<p id="attr"></p>
+<p>The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+<p>I dati derivati da OpenStreetMap pubblicati con il sito, compreso il GeoPackage, sono disponibili con licenza ODbL. Il software del sito usa MapLibre GL JS (licenza BSD) e i caratteri Source Sans 3 e Source Serif 4 (SIL Open Font License).</p>
+<p id="credit"></p>
+</article>
+<script>
+{
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const n = v => Number(v).toLocaleString('it-IT');
+  fetch('data/summary.json').then(r => r.json()).then(s => {
+    const c = s.config, rows = [
+      ['Risoluzione della griglia', `${n(c.area.resolution_m)} m`],
+      ['Larghezza dei corridoi', `${n(c.restoration.corridor_width_m)} m`],
+      ['Fascia del corridoio', `percorsi fino al ${n(100 * c.band.frac)}% più costosi del migliore, o ${n(c.band.extra_cells)} celle tipiche`],
+      ['Scenari per la robustezza', `${n(c.robustness.runs)}, resistenze variate fino a ×${n(1 + c.robustness.spread)}`],
+      ['Costo del rimboschimento (€/ha) per classe', Object.entries(c.restoration.cost_per_ha).map(([k, v]) => `${k}: ${n(v)}`).join(', ')],
+      ['Costo di un passaggio per la fauna (€)', Object.entries(c.restoration.crossing_cost).map(([k, v]) => `${k}: ${n(v)}`).join(', ')],
+      ['Dati generati il', new Date(s.generated).toLocaleDateString('it-IT')],
+    ];
+    document.getElementById('params').innerHTML = rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+    document.getElementById('profiles-table').innerHTML = Object.values(c.profiles).filter(p => typeof p === 'object').map(p =>
+      `<tr><td>${esc(p.name)}</td><td class="n">${esc(n(p.median_dispersal_m / 1000))} km</td><td class="n">${esc(n(p.min_patch_ha))} ha</td>`
+      + `<td>${esc([p.landcover['30'], p.landcover['40'], p.landcover['50'], p.roads.motorway].map(n).join(' · '))}</td></tr>`).join('');
+    document.getElementById('attr').textContent = s.attribution.join(' · ');
+    document.querySelectorAll('[data-area]').forEach(el => { el.textContent = c.area.name; });
+    if (c.product) document.getElementById('credit').innerHTML = `© ${c.product.year} ${c.product.owner}. Codice libero (AGPL-3.0)${c.product.source_url ? ` · <a href="${c.product.source_url}">sorgente</a>` : ''}; risultati CC BY 4.0, dati OSM ODbL.`;
+    document.title = `Come funziona – ${c.area.title}`;
+  }).catch(() => { document.getElementById('params').innerHTML = '<tr><td>Parametri non disponibili.</td></tr>'; });
+}
+</script>
+</body>
+</html>

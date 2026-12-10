@@ -1,0 +1,185 @@
+# Joint Forests configuration.
+# Resistance, dispersal and cost values are indicative starting points, in the order of magnitude
+# used in the connectivity literature, to be calibrated with experts. They are not measurements.
+# Every output reports the values it was computed with.
+
+[product]
+# Shown on the site and in the package. Code under AGPL-3.0 (see LICENSE); results under CC BY 4.0,
+# except data derived from OpenStreetMap, which stay under ODbL 1.0.
+owner = "Sebastiano Franchini"
+year = 2026
+source_url = "https://github.com/Sestiano/joint-forests"
+# Downloads too large for the web site (GeoPackages, full packages) are GitHub release assets.
+releases_url = "https://github.com/Sestiano/joint-forests/releases/download"
+
+[areas]
+# Study areas are the Italian regions (with the autonomous provinces of Trento and Bolzano) and the
+# national parks, read from OpenStreetMap: python -m joint_forests --area <slug|regioni|parchi|tutte>.
+case_study = "trentino"
+# Areas whose full data go into the published site: "all", or a list of slugs (the others then show
+# summary figures only).
+public = "all"
+min_park_km2 = 30
+resolution_m = 30
+
+# Optional settings for single areas.
+[areas.trentino]
+title = "Corridoi ecologici del Trentino"
+# Official forest area, used only as a coverage check (PAT Servizio Foreste, LiDAR-based).
+reference_forest_ha = 390463
+reference_forest_label = "del dato della Provincia"
+planting_reference = "carta dei tipi forestali della Provincia"
+
+[data]
+worldcover_url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"
+dem_url = "https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif"
+raw_dir = "data/raw"
+out_dir = "site/data"
+# National OSM extract (Geofabrik, updated daily), turned once into one GeoPackage with all layers.
+osm_pbf_url = "https://download.geofabrik.de/europe/italy-latest.osm.pbf"
+osm_gpkg = "osm_italia.gpkg"
+# Pixel size of the relief and land cover background image, in Web Mercator metres.
+basemap_resolution_m = 50
+
+[habitat]
+# ESA WorldCover classes treated as forest habitat (10 = tree cover).
+forest_classes = [10]
+# Infrastructure that splits a forest into separate patches. Smaller roads only add resistance
+# outside forest: low-traffic mountain roads should not cut a continuous forest in two.
+split_by = ["motorway", "trunk", "railway"]
+
+[connectivity]
+# Exact connectivity gains are computed for this many most promising links.
+max_candidates = 300
+# Only links with a dispersal probability below this are candidates: functional links need no corridor.
+# Corridors whose marginal gain is below this share of current connectivity (in %) are dropped.
+min_gain_pct = 0.01
+# Refuse to run if the patch graph is larger than this (raise min_patch_ha instead).
+max_patches = 6000
+
+# Species profiles. For each: minimum patch area, median dispersal distance (effective,
+# cost-weighted metres at which the dispersal probability is 0.5) and resistances, i.e. the
+# cost of crossing one cell relative to forest (= 1), by ESA WorldCover class and OSM feature.
+# WorldCover classes: 10 tree cover, 20 shrubland, 30 grassland, 40 cropland, 50 built-up,
+# 60 bare, 70 snow and ice, 80 water, 90 herbaceous wetland, 95 mangroves, 100 moss and lichen.
+[profiles]
+default = "capriolo"
+
+[profiles.piccoli_mammiferi]
+name = "Piccoli mammiferi forestali"
+description = "Specie legate al bosco e poco mobili, come scoiattolo e moscardino: evitano gli spazi aperti."
+min_patch_ha = 5
+median_dispersal_m = 1000
+landcover = { 10 = 1, 20 = 3, 30 = 50, 40 = 80, 50 = 1000, 60 = 100, 70 = 500, 80 = 1000, 90 = 50, 95 = 1, 100 = 100 }
+orchard_vineyard = 30
+river = 200
+roads = { motorway = 1000, trunk = 500, primary = 200, secondary = 100 }
+railway = 200
+
+[profiles.capriolo]
+name = "Capriolo"
+description = "Ungulato di bosco e margini, attraversa prati e coltivi ma soffre strade e abitati."
+min_patch_ha = 10
+median_dispersal_m = 5000
+landcover = { 10 = 1, 20 = 2, 30 = 5, 40 = 10, 50 = 500, 60 = 20, 70 = 100, 80 = 300, 90 = 10, 95 = 1, 100 = 20 }
+orchard_vineyard = 15
+river = 50
+roads = { motorway = 1000, trunk = 300, primary = 50, secondary = 10 }
+railway = 50
+
+[profiles.cervo]
+name = "Cervo"
+description = "Grande ungulato molto mobile, usa anche praterie e pascoli d'alta quota."
+min_patch_ha = 50
+median_dispersal_m = 15000
+landcover = { 10 = 1, 20 = 2, 30 = 3, 40 = 10, 50 = 1000, 60 = 10, 70 = 50, 80 = 200, 90 = 5, 95 = 1, 100 = 10 }
+orchard_vineyard = 20
+river = 50
+roads = { motorway = 1000, trunk = 300, primary = 50, secondary = 10 }
+railway = 50
+
+[profiles.orso]
+name = "Orso bruno"
+description = "Grande carnivoro con spostamenti di decine di chilometri, molto sensibile ad abitati e grandi strade."
+min_patch_ha = 500
+median_dispersal_m = 40000
+landcover = { 10 = 1, 20 = 2, 30 = 10, 40 = 30, 50 = 2000, 60 = 20, 70 = 50, 80 = 100, 90 = 10, 95 = 1, 100 = 20 }
+orchard_vineyard = 40
+river = 50
+roads = { motorway = 2000, trunk = 500, primary = 100, secondary = 20 }
+railway = 100
+
+[site]
+# The web site keeps background tiles up to this zoom (about 50 m per pixel at 11); packages keep all.
+max_zoom = 11
+
+[band]
+# Least-cost corridor band: cells outside patches through which a route costs at most the least cost
+# plus the larger of frac times the least cost and extra_cells cells of the path's typical resistance
+# (so that short corridors keep a band). Computed in a window of margin_m (or the corridor length).
+frac = 0.1
+extra_cells = 5
+margin_m = 2000
+
+[robustness]
+# Each profile is re-run with every resistance except forest scaled by a random factor between
+# 1 / (1 + spread) and 1 + spread; a corridor's robustness is the share of runs that propose it.
+runs = 20
+spread = 0.5
+
+[tiles]
+# Background map as XYZ JPEG tiles: zoom 13 (about 13 m per pixel here) is drawn from the 10 m
+# land cover, coarser zooms are built from it. context_m: faded margin around the study area.
+min_zoom = 7
+max_zoom = 13
+context_m = 5000
+quality = 80
+
+[restoration]
+corridor_width_m = 100
+# Land cover classes that can be planted with native trees, with an indicative cost per hectare in euro.
+# 200 = OSM orchards and vineyards, where the corridor is a hedgerow or tree strip on productive land.
+cost_per_ha = { 20 = 4000, 30 = 8000, 40 = 12000, 60 = 15000, 200 = 40000 }
+# Resistance of a road or railway cell once a wildlife crossing is built.
+crossing_resistance = 10
+# Indicative cost of one wildlife crossing, in euro.
+crossing_cost = { motorway = 3000000, trunk = 1500000, primary = 500000, secondary = 250000, railway = 2000000 }
+# Protected areas within this distance of a corridor are listed in its sheet.
+protected_buffer_m = 1000
+
+# Native species suggested for planting, by altitudinal belt (upper limit in metres), plus riparian
+# species where a corridor crosses water and hedgerow shrubs in farmland. Indicative lists to check
+# against the Province's forest type map ("I tipi forestali del Trentino", PAT 2018) and local nurseries.
+[[planting.belts]]
+name = "collinare"
+max_m = 800
+trees = ["Quercus pubescens", "Quercus petraea", "Ostrya carpinifolia", "Fraxinus ornus", "Castanea sativa", "Tilia cordata", "Acer campestre"]
+shrubs = ["Cornus sanguinea", "Corylus avellana", "Crataegus monogyna", "Prunus spinosa", "Viburnum lantana", "Ligustrum vulgare"]
+
+[[planting.belts]]
+name = "montana"
+max_m = 1600
+trees = ["Fagus sylvatica", "Abies alba", "Picea abies", "Acer pseudoplatanus", "Fraxinus excelsior", "Sorbus aria", "Pinus sylvestris"]
+shrubs = ["Corylus avellana", "Sambucus racemosa", "Lonicera xylosteum", "Rosa canina", "Sorbus aucuparia"]
+
+[[planting.belts]]
+name = "subalpina"
+max_m = 2300
+trees = ["Larix decidua", "Pinus cembra", "Picea abies", "Sorbus aucuparia"]
+shrubs = ["Pinus mugo", "Alnus viridis", "Juniperus communis", "Rhododendron ferrugineum"]
+
+[planting]
+riparian = ["Alnus incana", "Alnus glutinosa", "Salix alba", "Salix eleagnos", "Salix purpurea", "Populus nigra"]
+hedgerow = ["Corylus avellana", "Crataegus monogyna", "Cornus sanguinea", "Prunus spinosa", "Sambucus nigra", "Euonymus europaeus"]
+
+[texts]
+# Optional short corridor reports, written on your own computer after the pipeline by a local open
+# model (python -m joint_forests.texts) served by any OpenAI-compatible server: llama.cpp's
+# llama-server, Ollama, LM Studio. LLM_URL and LLM_MODEL override url and model. They are not
+# written in CI.
+model = "ggml-org/gemma-4-E4B-it-GGUF:Q4_0"
+url = "http://127.0.0.1:8080/v1/chat/completions"
+timeout_s = 600
+cache = ".texts/texts.json"
+max_tokens = 700
+max_corridors = 6

@@ -1,0 +1,23 @@
+# Downloaded inputs and generated site data (published to the pipeline-output branch)
+data/raw/
+site/data/
+cache/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Not redistributable: habitat sheets from vnr.unipg.it/habitat and course report
+soil/
+soil_txt/
+project_report_franchini_sebastiano.pdf
+
+# Local language model and generated reports (cached in CI)
+.models/
+.texts/
+dist/
+logs/

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corridoi ecologici</title>
+<meta name="claude:search" content="Mappa interattiva dei corridoi ecologici tra i boschi di un territorio (in questa versione il Trentino), con rilievo ombreggiato, fiumi, strade e paesi. Si sceglie una specie (piccoli mammiferi, capriolo, cervo, orso) o la vista con i corridoi utili a più specie, si cerca un comune e si fissa un budget: la pagina mostra quali corridoi realizzare per primi, con la fascia di percorsi alternativi, il punto più stretto e una scheda per ciascuno (costi indicativi, attraversamenti, profilo altimetrico, specie da piantare, aree protette vicine, robustezza della proposta). I dati si scaricano in GeoPackage.">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" id="back" href="#" hidden>← Italia</a>
+  <h1 id="title">Corridoi ecologici</h1>
+  <nav class="profiles" id="profiles" aria-label="Specie"></nav>
+  <div class="search" id="search">
+    <label for="comune" class="sr">Cerca un comune</label>
+    <input id="comune" type="search" list="comuni" placeholder="Cerca un comune" autocomplete="off">
+    <datalist id="comuni"></datalist>
+  </div>
+  <a class="method" href="metodo.html">Come funziona</a>
+  <a class="method" id="download" href="#" download>Scarica i dati</a>
+</header>
+<div class="app">
+  <aside class="side">
+    <div class="comune-card" id="comune-card" hidden></div>
+    <p class="lede" id="finding">Caricamento dei dati…</p>
+    <p class="desc" id="profile-desc"></p>
+    <section class="figures" id="figures" aria-label="Dati principali"></section>
+
+    <section class="budget" id="budget-box">
+      <label for="budget">Budget disponibile <output id="budget-out"></output></label>
+      <input id="budget" type="range" min="0" max="1" step="any" value="0">
+      <p class="result" id="budget-result"></p>
+      <div class="seg" id="network" role="group" aria-label="Rete mostrata sulla mappa">
+        <button type="button" data-mode="before" aria-pressed="true">Rete di oggi</button>
+        <button type="button" data-mode="after" aria-pressed="false">Con i corridoi del budget</button>
+      </div>
+    </section>
+
+    <section class="list">
+      <h2 id="list-title">Corridoi in ordine di priorità</h2>
+      <ol id="corridors"></ol>
+    </section>
+
+    <footer>
+      <p>Resistenze, distanze e costi sono valori indicativi, da tarare con esperti prima di qualsiasi decisione.</p>
+      <p class="attr" id="attribution"></p>
+      <p class="credit" id="credit"></p>
+    </footer>
+  </aside>
+
+  <main class="mapwrap">
+    <div class="map" id="map" aria-label="Mappa"></div>
+    <div class="legend" id="legend">
+      <label><input type="checkbox" data-layer="patches" checked><span class="key k-forest"></span>Macchie di bosco</label>
+      <label><input type="checkbox" data-layer="links" checked><span class="key k-link"></span>Collegamenti, per probabilità di passaggio</label>
+      <label><input type="checkbox" data-layer="corridors" checked><span class="key k-sel"></span>Corridoi nel budget e loro fascia</label>
+      <p class="legend-note"><span class="key k-pinch"></span>punto più stretto</p>
+      <label><input type="checkbox" data-layer="protected" checked><span class="key k-prot"></span>Aree protette</label>
+    </div>
+    <article class="sheet" id="sheet" hidden aria-live="polite"></article>
+  </main>
+</div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+name: pipeline
+
+# On every push the case study is computed. From the Actions tab ("Run workflow") any set of areas
+# can be computed (for the whole country, scripts/italia.sh on your own computer is usually better): a slug, a comma-separated list, regioni, parchi or tutte. Each area becomes a
+# downloadable package in the release sito-<slug>; the national index and database are rebuilt.
+on:
+  push:
+    branches-ignore: [pipeline-output]
+    paths-ignore: ["legacy/**", "**.md"]
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: "Aree: slug, elenco separato da virgole, regioni, parchi o tutte"
+        default: "trentino"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false  # a new push waits: cancelling would throw away long downloads
+
+env:
+  # Releases (packages and database) are updated by runs on main and by manual runs.
+  RELEASES: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+
+jobs:
+  # National OSM data (cached for a week) and the list of areas to compute.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      areas: ${{ steps.list.outputs.areas }}
+      osm_key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install and test
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo apt-get install -y -qq osmium-tool gdal-bin > /dev/null
+          { python --version && pip install -q -r requirements.txt && python -m pytest -q; } 2>&1 | tee setup.log
+      - id: key
+        run: echo "key=osm-$(date -u +%G-%V)-${{ hashFiles('joint_forests/osm.py', 'joint_forests/areas.py') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data/raw/osm_italia.gpkg
+            data/raw/areas.geojson
+          key: ${{ steps.key.outputs.key }}
+      - id: list
+        name: National data and areas
+        shell: bash
+        run: |
+          set -o pipefail
+          sel="${{ inputs.areas }}"
+          python -m joint_forests --config config.toml --list ${sel:+--area "$sel"} 2>&1 | tee plan.log
+          echo "areas=$(tail -n 1 plan.log)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-plan
+          path: |
+            setup.log
+            plan.log
+          retention-days: 3
+
+  # One job per area: analysis, reports, package.
+  area:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        area: ${{ fromJSON(needs.plan.outputs.areas) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/raw/osm_italia.gpkg
+            data/raw/areas.geojson
+          key: ${{ needs.plan.outputs.osm_key }}
+          fail-on-cache-miss: true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data/raw/worldcover_*.tif
+            data/raw/Copernicus_*.tif
+          key: rasters-${{ matrix.area }}-v1
+
+      - name: Run pipeline
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          python -m joint_forests --config config.toml --area "${{ matrix.area }}" 2>&1 | tee logs/run.log
+
+      - name: Build package
+        id: package
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m joint_forests.national --config config.toml
+          zip=$(python -m joint_forests.package --config config.toml --area "${{ matrix.area }}" --out dist)
+          { echo "$zip"; unzip -l "$zip" | tail -n 1; } | tee logs/package.log
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          public=$(python -c "import tomllib; p = tomllib.load(open('config.toml', 'rb'))['areas']['public']; print(str(p == 'all' or '${{ matrix.area }}' in p).lower())")
+          echo "public=$public" >> "$GITHUB_OUTPUT"
+
+      - name: Update the area release and the database
+        if: env.RELEASES == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          slug="${{ matrix.area }}"
+          stable="dist/joint-forests-$slug.zip"
+          cp "${{ steps.package.outputs.zip }}" "$stable"
+          notes="Sito scaricabile per $slug, dati del $(date -u +%Y-%m-%d), commit ${GITHUB_SHA::7}. Istruzioni in LEGGIMI.txt."
+          gh release view "sito-$slug" > /dev/null 2>&1 || gh release create "sito-$slug" --title "Sito: $slug" --notes "$notes"
+          gh release edit "sito-$slug" --notes "$notes"
+          gh release upload "sito-$slug" "$stable" --clobber
+          gh release view database > /dev/null 2>&1 || gh release create database --title "Database" --notes "Riepiloghi e GeoPackage di tutte le aree calcolate; joint_forests_italia.gpkg li unisce."
+          cp "site/data/$slug/summary.json" "dist/summary_$slug.json"
+          gh release upload database "dist/summary_$slug.json" "site/data/$slug/joint_forests_$slug.gpkg" --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: area-${{ matrix.area }}
+          path: |
+            site/data/${{ matrix.area }}/summary.json
+            logs/
+          retention-days: 3
+      # Full data of the areas published on the site, and the package for runs outside main.
+      - uses: actions/upload-artifact@v4
+        if: steps.package.outputs.public == 'true'
+        with:
+          name: public-${{ matrix.area }}
+          path: site/data/${{ matrix.area }}/
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: env.RELEASES != 'true'
+        with:
+          name: package-${{ matrix.area }}
+          path: ${{ steps.package.outputs.zip }}
+          compression-level: 0
+          retention-days: 3
+
+  # National index and database, the site with every computed area, and the logs.
+  site:
+    needs: [plan, area]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        if: needs.plan.result == 'success'
+        with:
+          path: |
+            data/raw/osm_italia.gpkg
+            data/raw/areas.geojson
+          key: ${{ needs.plan.outputs.osm_key }}
+          fail-on-cache-miss: true
+
+      # Areas computed in earlier runs come from their release packages.
+      - name: Areas computed in earlier runs
+        if: env.RELEASES == 'true' && needs.plan.result == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/db /tmp/zips
+          gh release download database --pattern 'summary_*.json' --dir /tmp/db 2>/dev/null || true
+          for f in /tmp/db/summary_*.json; do
+            [ -e "$f" ] || continue
+            slug=$(basename "$f" .json); slug=${slug#summary_}
+            gh release download "sito-$slug" --pattern "joint-forests-$slug.zip" --dir /tmp/zips 2>/dev/null || continue
+            unzip -q -o "/tmp/zips/joint-forests-$slug.zip" "joint-forests-$slug/sito/data/$slug/*" -d /tmp/zips
+            rm -rf "site/data/$slug" && mkdir -p site/data && mv "/tmp/zips/joint-forests-$slug/sito/data/$slug" "site/data/$slug"
+            rm -f "/tmp/zips/joint-forests-$slug.zip"
+          done
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: area-*
+          path: /tmp/areas
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: public-*
+          path: /tmp/public
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: logs-plan
+          path: /tmp/logs/plan
+
+      - name: National index and site
+        if: needs.plan.result == 'success'
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/logs
+          for d in /tmp/areas/area-*; do
+            [ -d "$d" ] || continue
+            slug=${d#/tmp/areas/area-}
+            cp -r "$d/logs" "/tmp/logs/$slug" 2>/dev/null || true
+          done
+          for d in /tmp/public/public-*; do
+            [ -d "$d" ] || continue
+            slug=${d#/tmp/public/public-}
+            rm -rf "site/data/$slug" && cp -r "$d" "site/data/$slug"
+          done
+          python -m joint_forests.national --config config.toml 2>&1 | tee /tmp/logs/national.log
+          python -m joint_forests.site --config config.toml site 2>&1 | tee -a /tmp/logs/national.log
+
+      - name: National database
+        if: env.RELEASES == 'true' && needs.plan.result == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/gpkg dist
+          gh release download database --pattern 'joint_forests_*.gpkg' --dir /tmp/gpkg --clobber
+          rm -f /tmp/gpkg/joint_forests_italia.gpkg
+          python -m joint_forests.national --config config.toml --database dist/joint_forests_italia.gpkg --sources /tmp/gpkg 2>&1 | tee -a /tmp/logs/national.log
+          gh release upload database dist/joint_forests_italia.gpkg --clobber
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && needs.plan.result == 'success'
+        with:
+          path: site
+
+      # The pipeline-output branch holds the logs of the last run and the national index, so results
+      # can be read without the Actions UI. The site itself is on GitHub Pages.
+      - name: Publish logs
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          out=$(mktemp -d)
+          mkdir -p "$out"/logs "$out"/data
+          cp -r /tmp/logs/. "$out"/logs/ 2>/dev/null || true
+          cp site/data/areas.json "$out"/data/ 2>/dev/null || true
+          for f in site/data/*/summary.json; do [ -e "$f" ] && install -D "$f" "$out/$f"; done
+          echo "${{ github.sha }} plan=${{ needs.plan.result }} area=${{ needs.area.result }}" > "$out"/RUN_INFO
+          cd "$out"
+          git init -q -b pipeline-output
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Pipeline output for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" pipeline-output
+
+  # GitHub Pages (Settings > Pages > Source: GitHub Actions).
+  deploy:
+    needs: [plan, site]
+    if: github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.site.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
