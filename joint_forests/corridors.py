@@ -10,6 +10,7 @@ from skimage.graph import MCP_Geometric
 
 from .analysis import EPS, SQRT2, path_cost
 from .grid import ORCHARD_CLASS
+from .natura import near as natura_near
 
 LANDCOVER_NAMES = {10: "Bosco", 20: "Arbusteto", 30: "Prateria", 40: "Seminativo", 50: "Urbanizzato",
                    60: "Suolo nudo", 70: "Neve e ghiaccio", 80: "Acqua", 90: "Zona umida",
@@ -191,6 +192,8 @@ def describe(link, landcover, restore_class, restored_costs, transform, layers, 
         "cost_eur": round(planting_eur + crossing_eur),
         "municipalities": names_near(layers["municipalities"], line),
         "protected_areas": names_near(layers["protected"], line, cfg["restoration"]["protected_buffer_m"]),
+        "natura2000": natura_near(layers["natura2000"], layers.get("habitats", {}), line,
+                                  cfg["restoration"]["protected_buffer_m"]) if layers.get("natura2000") is not None else [],
         "elevation_m": elevation,
         "profile": profile,
         "belt": belt,

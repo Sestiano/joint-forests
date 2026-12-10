@@ -450,3 +450,42 @@ def test_site_is_trimmed_for_the_web(tmp_path, raw_cfg):
     assert sorted(p.name for p in (area / "tiles").iterdir()) == ["11"] and s["tiles"]["maxzoom"] == 11
     assert s["download"] == f"{raw_cfg['product']['releases_url']}/database/joint_forests_veneto.gpkg"
     assert not (area / "joint_forests_veneto.gpkg").exists()
+
+
+def test_natura2000_sites_and_habitats(tmp_path):
+    import zipfile
+    from joint_forests import natura
+    sites = gpd.GeoDataFrame({"SITECODE": ["IT3120001", "AT1"], "SITENAME": ["Alta Val di Rabbi", "X"], "SITETYPE": ["B", "A"],
+                              "MS": ["IT", "AT"]}, geometry=[box(600000, 5098000, 601000, 5099000), box(0, 0, 1, 1)], crs=CRS)
+    sites.to_file(tmp_path / "n2k.gpkg", driver="GPKG")
+    with zipfile.ZipFile(tmp_path / "vector.zip", "w") as z:
+        z.write(tmp_path / "n2k.gpkg", "Natura2000_end2023.gpkg")
+    with zipfile.ZipFile(tmp_path / "tabular.zip", "w") as z:
+        z.writestr("Natura2000_end2023_HABITATS.csv",
+                   "COUNTRY_CODE,SITECODE,HABITATCODE,DESCRIPTION,COVER_HA\n"
+                   "IT,IT3120001,9410,Acidophilous Picea forests,120.5\nIT,IT3120001,6430,Hydrophilous tall herb,3\n"
+                   "AT,AT1,9110,Luzulo-Fagetum,10\n")
+    got = natura.sites_from_zip(tmp_path / "vector.zip", "IT")
+    assert got["code"].tolist() == ["IT3120001"] and got.crs.to_epsg() == 4326
+    habitats = natura.habitats_from_zip(tmp_path / "tabular.zip", "IT")
+    assert habitats == {"IT3120001": [["9410", "Acidophilous Picea forests", 120.5], ["6430", "Hydrophilous tall herb", 3.0]]}
+    near = natura.near(got.to_crs(CRS), habitats, box(601500, 5098000, 601600, 5098100), 1000, top=1)
+    assert near == [{"code": "IT3120001", "name": "Alta Val di Rabbi", "type": "B", "habitats": [["9410", "Acidophilous Picea forests", 120.5]]}]
+
+
+def test_network_for_the_simulator(tmp_path, cfg):
+    result = analyse(cfg, two_forests(), synthetic_layers(), np.ones((60, 100), dtype=bool), TRANSFORM)
+    shared = result["labels"].copy()
+    assert export.write_network(tmp_path, result, shared, max_patches=10)
+    net = json.loads((tmp_path / "network.json").read_text())
+    assert len(net["areas"]) == 2 and net["dist"][0][0] == 0 and net["dist"][0][1] > 0 and net["ids"][1:] == [0, 1]
+    assert not export.write_network(tmp_path, result, shared, max_patches=1) and not (tmp_path / "network.json").exists()
+
+
+def test_municipality_plants(raw_cfg):
+    from joint_forests.__main__ import municipality_stats
+    forest = two_forests() == 10
+    dem = np.full(forest.shape, 1200.0)
+    towns = municipality_stats(synthetic_layers()["municipalities"], forest, np.ones(forest.shape, bool), TRANSFORM, dem, raw_cfg)
+    row = towns.iloc[0]
+    assert row["elevation_m"] == 1200 and row["belt"] == "montana" and row["species"]["trees"]

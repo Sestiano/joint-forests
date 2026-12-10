@@ -58,6 +58,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <h2>11. Tutta Italia, area per area</h2>
 <p>Le aree di studio sono le regioni, con le province autonome di Trento e Bolzano separate, e i parchi nazionali, ricavati da OpenStreetMap. Ogni area viene calcolata da sola, con lo stesso metodo e gli stessi parametri, nel proprio fuso UTM. La pagina iniziale mostra tutte le aree con le cifre principali; ogni area calcolata si apre con la mappa e le schede complete. Il Trentino è il caso studio.</p>
 
+<h2>12. Siti Natura 2000 e piante</h2>
+<p>Ogni scheda elenca i siti Natura 2000 entro 1 km dal corridoio, con gli habitat principali dichiarati nei loro formulari (dati dell'Agenzia europea dell'ambiente): gli habitat forestali vicini indicano quali boschi ricostruire. Cercando un comune si vedono la quota media, la fascia altitudinale e gli alberi e arbusti autoctoni adatti, con le stesse liste delle schede.</p>
+
+<h2>13. Simulare un corridoio</h2>
+<p>Con «Simula un corridoio» si scelgono due macchie sulla mappa e il tipo di terreno da riforestare; la pagina calcola costo, probabilità di passaggio e guadagno di connettività con lo stesso indice usato per la classifica, ricalcolando tutte le distanze della rete. La stima considera una linea retta riforestata con la larghezza standard dei corridoi, quindi è più grossolana delle schede, ma permette di confrontare un'idea con i corridoi proposti.</p>
+
+<h2>14. Rapporto stampabile</h2>
+<p>Il rapporto di ogni area raccoglie in un documento la mappa, le cifre di ogni profilo e la tabella dei corridoi con costi, punto più stretto, robustezza, attraversamenti e siti Natura 2000; dal browser si stampa o si salva in PDF.</p>
+
 <h2>Limiti</h2>
 <p>Resistenze e costi sono valori di partenza, non misure: vanno tarati con esperti e, dove esistono, con dati di presenza o di movimento delle specie. WorldCover ha un'accuratezza complessiva intorno al 77% e può confondere alcune coltivazioni arboree con il bosco. L'analisi di ogni area si ferma al suo confine, quindi i boschi e i corridoi oltre confine non contano. I percorsi sono calcolati a 30 m: per la progettazione esecutiva serve un rilievo sul posto.</p>
 
@@ -71,12 +80,19 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <p>The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
 <p>I dati derivati da OpenStreetMap pubblicati con il sito, compreso il GeoPackage, sono disponibili con licenza ODbL. Il software del sito usa MapLibre GL JS (licenza BSD) e i caratteri Source Sans 3 e Source Serif 4 (SIL Open Font License).</p>
 <p id="credit"></p>
+<p><a href="note-legali.html">Note legali e privacy</a></p>
 </article>
 <script>
 {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const n = v => Number(v).toLocaleString('it-IT');
-  fetch('data/summary.json').then(r => r.json()).then(s => {
+  // parameters of the area in the address (metodo.html#veneto), else of the case study, else of the first computed area
+  fetch('data/areas.json').then(r => r.json()).then(index => {
+    const open = index.features.map(f => f.properties).filter(p => p.computed);
+    const wanted = location.hash.slice(1);
+    const area = open.find(p => p.slug === wanted) || open.find(p => p.case_study) || open[0];
+    return fetch(`data/${area.slug}/summary.json`).then(r => r.json());
+  }).then(s => {
     const c = s.config, rows = [
       ['Risoluzione della griglia', `${n(c.area.resolution_m)} m`],
       ['Larghezza dei corridoi', `${n(c.restoration.corridor_width_m)} m`],

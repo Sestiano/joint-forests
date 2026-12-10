@@ -47,12 +47,14 @@ jobs:
           sudo apt-get install -y -qq osmium-tool gdal-bin > /dev/null
           { python --version && pip install -q -r requirements.txt && python -m pytest -q; } 2>&1 | tee setup.log
       - id: key
-        run: echo "key=osm-$(date -u +%G-%V)-${{ hashFiles('joint_forests/osm.py', 'joint_forests/areas.py') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=osm-$(date -u +%G-%V)-${{ hashFiles('joint_forests/osm.py', 'joint_forests/areas.py', 'joint_forests/natura.py') }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: |
             data/raw/osm_italia.gpkg
             data/raw/areas.geojson
+            data/raw/natura2000.gpkg
+            data/raw/natura2000_habitats.json
           key: ${{ steps.key.outputs.key }}
       - id: list
         name: National data and areas
@@ -93,6 +95,8 @@ jobs:
           path: |
             data/raw/osm_italia.gpkg
             data/raw/areas.geojson
+            data/raw/natura2000.gpkg
+            data/raw/natura2000_habitats.json
           key: ${{ needs.plan.outputs.osm_key }}
           fail-on-cache-miss: true
       - uses: actions/cache@v4
@@ -180,6 +184,8 @@ jobs:
           path: |
             data/raw/osm_italia.gpkg
             data/raw/areas.geojson
+            data/raw/natura2000.gpkg
+            data/raw/natura2000_habitats.json
           key: ${{ needs.plan.outputs.osm_key }}
           fail-on-cache-miss: true
 

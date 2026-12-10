@@ -1,5 +1,6 @@
 """Download and cache the input data: the national OSM extract, ESA WorldCover and Copernicus DEM tiles."""
 
+import json
 import logging
 import math
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 import geopandas as gpd
 import requests
 
-from . import osm
+from . import natura, osm
 
 log = logging.getLogger(__name__)
 
@@ -84,6 +85,7 @@ def national_osm(cfg):
             _fetch(cfg["data"]["osm_pbf_url"], pbf)
         osm.build(pbf, gpkg)
         pbf.unlink()  # 2 GB, no longer needed
+    natura.build(cfg, raw_dir, _fetch)
     return gpkg
 
 
@@ -96,4 +98,8 @@ def area_inputs(cfg, entry, osm_gpkg):
               for name in ("roads", "railways", "rivers", "orchards", "places", "protected")}
     admin = osm.read(osm_gpkg, "admin", bounds)
     layers["municipalities"] = admin[admin["admin_level"].astype(str) == "8"][["name", "geometry"]]
+    sites, habitats = raw_dir / "natura2000.gpkg", raw_dir / "natura2000_habitats.json"
+    if sites.exists() and habitats.exists():
+        layers["natura2000"] = gpd.read_file(sites, bbox=tuple(bounds), engine="pyogrio")
+        layers["natura2000_habitats"] = json.loads(habitats.read_text(encoding="utf-8"))
     return area, worldcover(cfg, raw_dir, bounds), dem(cfg, raw_dir, bounds), layers

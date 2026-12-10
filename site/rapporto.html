@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapporto – Corridoi ecologici</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto}
+.doc{max-width:900px;margin:0 auto;padding:clamp(24px,4vw,48px) 20px}
+.doc h1{font-size:32px;margin:0 0 6px}.doc h2{font-size:22px;margin:28px 0 6px;break-after:avoid}
+.doc p{margin:0 0 10px}
+.doc img{width:100%;border-radius:8px;margin:8px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 14px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr{break-inside:avoid}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+.figs div{background:var(--soft);border-radius:8px;padding:8px}.figs b{display:block;font-size:18px}
+.bar{display:flex;gap:10px;margin:0 0 16px}
+.bar button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;cursor:pointer}
+small{color:var(--muted)}
+@media print{.bar{display:none}.doc{max-width:none;padding:0}body{background:#fff}a{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<article class="doc" id="doc">
+<div class="bar"><a href="index.html">← Torna alla mappa</a><button type="button" id="print">Stampa o salva in PDF</button></div>
+<p id="status">Caricamento…</p>
+</article>
+<script>
+{
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const num = (n, d = 0) => Number(n).toLocaleString('it-IT', {maximumFractionDigits: d, minimumFractionDigits: d});
+  const eur = n => n >= 1e6 ? `${num(n / 1e6, 2)} M€` : n >= 1e3 ? `${num(n / 1e3)} mila €` : `${num(n)} €`;
+  const pct = n => `${num(n, n < 1 ? 2 : 1)}%`;
+  const json = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
+  const list = v => (typeof v === 'string' ? JSON.parse(v) : v) || [];
+  document.getElementById('print').addEventListener('click', () => window.print());
+
+  json('data/areas.json').then(async index => {
+    const open = index.features.map(f => f.properties).filter(p => p.computed && p.public);
+    const area = open.find(p => p.slug === location.hash.slice(1)) || open.find(p => p.case_study) || open[0];
+    const base = `data/${area.slug}`;
+    const s = await json(`${base}/summary.json`);
+    const keys = Object.keys(s.profiles);
+    const corridors = await Promise.all(keys.map(k => json(`${base}/${k}/corridors.json`)));
+    const c = s.config, product = c.product || {};
+    document.title = `Rapporto – ${c.area.title}`;
+    const profile = (k, i) => {
+      const p = s.profiles[k], st = p.stats;
+      const ranked = corridors[i].features.map(f => f.properties).filter(q => q.rank != null).sort((a, b) => a.rank - b.rank);
+      const rows = ranked.map(q => `<tr><td class="n">${q.rank}</td><td>${esc((q.municipalities || []).join(', '))}</td>
+        <td class="n">${num(q.length_m / 1000, 2)} km</td><td class="n">${esc(eur(q.cost_eur))}</td><td class="n">+${esc(pct(q.gain_pct))}</td>
+        <td class="n">${q.narrowest ? num(q.narrowest.width_m) + ' m' : '–'}</td>
+        <td class="n">${q.robustness != null && s.robustness_runs ? `${Math.round(q.robustness * s.robustness_runs)}/${s.robustness_runs}` : '–'}</td>
+        <td>${esc(list(q.crossings).map(x => x.name || x.kind).join('; ') || '–')}</td>
+        <td>${esc(list(q.natura2000).map(x => x.code).join(', ') || '–')}</td></tr>`).join('');
+      return `<h2>${esc(p.name)}</h2><p>${esc(p.description)} Distanza mediana di dispersione ${num(p.median_dispersal_m / 1000, 1)} km, macchie di almeno ${num(p.min_patch_ha)} ha.</p>
+        <div class="figs"><div><b>${num(st.patches)}</b>macchie</div><div><b>${num(st.functional_links)} su ${num(st.links)}</b>collegamenti funzionanti</div>
+        <div><b>${num(st.eca_ha)} ha</b>bosco connesso equivalente</div><div><b>${num(st.prioritized)}</b>corridoi, ${esc(eur(st.total_cost_eur || 0))}</div></div>
+        ${rows ? `<table><thead><tr><th>N.</th><th>Comuni</th><th>Lunghezza</th><th>Costo</th><th>Guadagno</th><th>Punto più stretto</th><th>Robustezza</th><th>Attraversamenti</th><th>Natura 2000</th></tr></thead><tbody>${rows}</tbody></table>`
+          : '<p>Nessun corridoio supera la soglia minima di guadagno con i parametri attuali.</p>'}`;
+    };
+    document.getElementById('doc').innerHTML = document.querySelector('.bar').outerHTML + `
+      <h1>${esc(c.area.title)}</h1>
+      <p><small>Rapporto generato dai dati del ${esc(s.generated.slice(0, 10))} · ${esc(c.area.kind === 'parco' ? 'Parco nazionale' : 'Regione o provincia autonoma')} · ${num(c.area.km2)} km²</small></p>
+      <img src="${base}/${esc(s.basemap.url)}" alt="Copertura del suolo e rilievo dell'area di studio">
+      <p>Il rapporto elenca, per ogni profilo di specie, i corridoi tra le macchie di bosco in ordine di guadagno di connettività per euro (Probability of Connectivity, Saura e Pascual-Hortal 2007). Il guadagno è l'aumento percentuale della connettività del bosco; il punto più stretto è la larghezza minima della fascia di percorsi quasi altrettanto buoni; la robustezza indica in quanti scenari con resistenze variate il corridoio viene ancora proposto. Metodo completo: <a href="metodo.html#${esc(area.slug)}">Come funziona</a>.</p>
+      ${keys.map(profile).join('')}
+      <h2>Avvertenze, fonti e licenze</h2>
+      <p>Resistenze, distanze di dispersione e costi sono valori indicativi da tarare con esperti; il rapporto non sostituisce sopralluoghi né valutazioni professionali.</p>
+      <p><small>${esc(s.attribution.join(' · '))}. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</small></p>
+      <p><small>© ${esc(product.year)} ${esc(product.owner)}. Risultati con licenza CC BY 4.0 (citare «Joint Forests, ${esc(product.owner)}»); dati derivati da OpenStreetMap con licenza ODbL; codice AGPL-3.0${product.source_url ? `: ${esc(product.source_url)}` : ''}.</small></p>`;
+    document.getElementById('print').addEventListener('click', () => window.print());
+  }).catch(err => { document.getElementById('status').textContent = `Dati non disponibili (${err.message}).`; });
+}
+</script>
+</body>
+</html>

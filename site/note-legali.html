@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note legali e privacy – Corridoi ecologici</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto}
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) 20px}
+.doc h1{font-size:34px;margin-bottom:12px}.doc h2{font-size:21px;margin:28px 0 8px}
+.doc p,.doc li{margin:0 0 10px}
+</style>
+</head>
+<body>
+<article class="doc">
+<p><a href="index.html">← Torna alla mappa</a></p>
+<h1>Note legali e privacy</h1>
+
+<h2>Chi cura il sito</h2>
+<p>Joint Forests è un progetto personale di <span data-owner>Sebastiano Franchini</span>. Per segnalazioni, correzioni o richieste si possono usare le <a data-issues href="https://github.com/Sestiano/joint-forests/issues">segnalazioni del progetto su GitHub</a>.</p>
+
+<h2>Licenze</h2>
+<ul>
+<li><b>Codice</b>: software libero con licenza <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License 3.0</a>. Il codice sorgente completo è pubblicato <a data-source href="https://github.com/Sestiano/joint-forests">su GitHub</a>.</li>
+<li><b>Risultati</b> (mappe, schede, tabelle, rapporti, GeoPackage): licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it">Creative Commons Attribuzione 4.0</a>, citando «Joint Forests, <span data-owner>Sebastiano Franchini</span>».</li>
+<li><b>Dati derivati da OpenStreetMap</b> (strade, ferrovie, fiumi, confini, località, aree protette e le geometrie che ne dipendono): licenza <a href="https://opendatacommons.org/licenses/odbl/">Open Database License 1.0</a>; sono scaricabili per intero nel GeoPackage di ogni area.</li>
+</ul>
+
+<h2>Fonti dei dati</h2>
+<ul>
+<li>© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.</li>
+<li>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</li>
+<li>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</li>
+<li>Natura 2000: © European Union, Direzione generale Ambiente, dati pubblicati dall'Agenzia europea dell'ambiente, CC BY 4.0, a scopo informativo.</li>
+</ul>
+<p>Le licenze dei componenti software inclusi (MapLibre GL JS, caratteri Source Sans 3 e Source Serif 4) sono nel file LICENZE del progetto.</p>
+
+<h2>Limiti di responsabilità</h2>
+<p>I risultati sono stime prodotte automaticamente da dati aperti, con parametri indicativi (resistenze, distanze di dispersione, costi, elenchi di specie). Servono a orientare e confrontare, non sostituiscono sopralluoghi, studi di settore né valutazioni professionali, e non hanno valore ufficiale. Il software e i risultati sono forniti senza alcuna garanzia, come previsto dalle licenze; l'autore non risponde dell'uso che ne viene fatto.</p>
+
+<h2>Privacy e cookie</h2>
+<p>Il sito non usa cookie, né strumenti di statistica o di profilazione, e non carica risorse da altri siti: mappe, caratteri e dati sono tutti serviti dallo stesso indirizzo. Non raccoglie dati personali e non ha moduli. La pagina non salva nulla sul dispositivo: area, specie e corridoio aperti compaiono solo nell'indirizzo della pagina.</p>
+<p>Il sito è ospitato da GitHub Pages (GitHub, Inc.), che per sicurezza e funzionamento del servizio può registrare l'indirizzo IP dei visitatori, come descritto nella <a href="https://docs.github.com/it/site-policy/privacy-policies/github-general-privacy-statement">informativa sulla privacy di GitHub</a>. L'autore non ha accesso a questi dati.</p>
+<p>Chi usa la versione scaricabile la apre sul proprio computer: nessun dato esce dal computer.</p>
+</article>
+<script>
+fetch('data/areas.json').then(r => r.json()).then(index => {
+  const p = index.product || {};
+  if (p.owner) document.querySelectorAll('[data-owner]').forEach(el => { el.textContent = p.owner; });
+  if (p.source_url) {
+    document.querySelectorAll('[data-source]').forEach(el => { el.href = p.source_url; });
+    document.querySelectorAll('[data-issues]').forEach(el => { el.href = `${p.source_url}/issues`; });
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>

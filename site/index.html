@@ -39,6 +39,12 @@
       </div>
     </section>
 
+    <section class="tools">
+      <button type="button" id="sim-open">Simula un corridoio</button>
+      <a id="report" href="rapporto.html">Rapporto stampabile</a>
+    </section>
+    <div class="sim" id="sim" hidden></div>
+
     <section class="list">
       <h2 id="list-title">Corridoi in ordine di priorità</h2>
       <ol id="corridors"></ol>
@@ -48,6 +54,7 @@
       <p>Resistenze, distanze e costi sono valori indicativi, da tarare con esperti prima di qualsiasi decisione.</p>
       <p class="attr" id="attribution"></p>
       <p class="credit" id="credit"></p>
+      <p class="legal-link"><a href="metodo.html">Come funziona</a> · <a href="note-legali.html">Note legali e privacy</a></p>
     </footer>
   </aside>
 
@@ -59,6 +66,7 @@
       <label><input type="checkbox" data-layer="corridors" checked><span class="key k-sel"></span>Corridoi nel budget e loro fascia</label>
       <p class="legend-note"><span class="key k-pinch"></span>punto più stretto</p>
       <label><input type="checkbox" data-layer="protected" checked><span class="key k-prot"></span>Aree protette</label>
+      <label id="natura-key"><input type="checkbox" data-layer="natura2000" checked><span class="key k-natura"></span>Siti Natura 2000</label>
     </div>
     <article class="sheet" id="sheet" hidden aria-live="polite"></article>
   </main>

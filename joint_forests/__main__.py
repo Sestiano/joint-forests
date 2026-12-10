@@ -84,7 +84,8 @@ def analyse(cfg, landcover, layers, inside, transform, dem=None, bands=True):
     sheet_layers = {"infra": infrastructure_lines(layers),
                     "municipalities": grid.polygons(layers.get("municipalities")) if layers.get("municipalities") is not None else empty,
                     "protected": grid.polygons(layers.get("protected")) if layers.get("protected") is not None else empty,
-                    "rivers": grid.lines(layers.get("rivers"))}
+                    "rivers": grid.lines(layers.get("rivers")),
+                    "natura2000": layers.get("natura2000"), "habitats": layers.get("natura2000_habitats", {})}
     candidates = []
     for l in top:
         c = corridors.describe(l, landcover, restore_class, restored_costs, transform, sheet_layers, dem, cfg)
@@ -138,7 +139,7 @@ def analyse(cfg, landcover, layers, inside, transform, dem=None, bands=True):
     }
     log.info("Stats: %s", stats)
     return {"labels": labels, "areas": areas, "links": links, "candidates": candidates,
-            "theta": theta, "stats": stats}
+            "theta": theta, "stats": stats, "dist": dist}
 
 
 def perturbed(cfg, rng, spread):
@@ -190,8 +191,9 @@ def shared_corridors(results, min_overlap=0.25):
                     c["matches"] += [[other, rank] for rank in hits]
 
 
-def municipality_stats(municipalities, forest, inside, transform):
-    """Municipality polygons with area and forest cover inside the study area."""
+def municipality_stats(municipalities, forest, inside, transform, dem=None, cfg=None):
+    """Municipality polygons with area and forest cover inside the study area and, with a DEM, mean
+    elevation, altitudinal belt and the native species suggested for it."""
     gdf = grid.polygons(municipalities)[["name", "geometry"]].reset_index(drop=True)
     ids = rasterize([(g, i + 1) for i, g in enumerate(gdf.geometry)], out_shape=forest.shape, transform=transform,
                     fill=0, dtype=np.int32)
@@ -201,6 +203,15 @@ def municipality_stats(municipalities, forest, inside, transform):
     gdf["area_km2"] = np.round(area / 100, 1)
     gdf["forest_ha"] = np.round(wood)
     gdf["forest_pct"] = np.round(100 * wood / np.maximum(area, 1e-9), 1)
+    if dem is not None and cfg is not None:
+        ok = inside & np.isfinite(dem)
+        count = np.bincount(ids[ok], minlength=len(gdf) + 1)[1:]
+        total = np.bincount(ids[ok], weights=dem[ok], minlength=len(gdf) + 1)[1:]
+        mean = np.where(count > 0, total / np.maximum(count, 1), np.nan)
+        gdf["elevation_m"] = [round(float(z)) if np.isfinite(z) else None for z in mean]
+        suggestions = [corridors.planting(z, False, False, cfg) if z is not None else (None, {}) for z in gdf["elevation_m"]]
+        gdf["belt"] = [b for b, _ in suggestions]
+        gdf["species"] = [s for _, s in suggestions]
     return gdf[gdf["area_km2"] > 0]
 
 
@@ -234,7 +245,7 @@ def run_area(cfg, entry, osm_gpkg):
                        fill=0, dtype=np.uint8).astype(bool)
     landcover = grid.read_landcover(tiles, transform, shape, crs)
     dem = grid.read_dem(dem_tiles, transform, shape, crs)
-    layers_utm = {k: v.to_crs(crs) for k, v in layers.items()}
+    layers_utm = {k: v.to_crs(crs) if hasattr(v, "to_crs") else v for k, v in layers.items()}
 
     corners = basemap.render(landcover, dem, inside, transform, crs, out_dir / "basemap.jpg",
                              cfg["data"]["basemap_resolution_m"])
@@ -268,7 +279,8 @@ def run_area(cfg, entry, osm_gpkg):
     gpkg = {}
     for key, result in results.items():
         gpkg.update({f"{name}_{key}": gdf for name, gdf in export.write_profile(out_dir / key, result, crs).items()})
-    municipalities = municipality_stats(layers_utm["municipalities"], forest, inside, transform) \
+        export.write_network(out_dir / key, result, labels, cfg["site"]["simulator_max_patches"])
+    municipalities = municipality_stats(layers_utm["municipalities"], forest, inside, transform, dem, cfg) \
         if len(layers_utm.get("municipalities", [])) else None
     gpkg.update(export.write_shared(out_dir, area_utm, labels, areas_ha, transform, crs, layers_utm, corners,
                                     profiles, cfg, municipalities, robustness_runs=rob["runs"]))

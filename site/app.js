@@ -35,11 +35,11 @@ async function boot() {
   AREA = open.some(p => p.slug === wanted) ? wanted : index.features.length === 1 && open.length ? open[0].slug : null;
   addEventListener('hashchange', () => { if ((hashParts()[0] || null) !== AREA && !(AREA && index.features.length === 1)) location.reload(); else if (AREA) route(); });
   if (!AREA) return initItaly();
-  const [s, boundary, patches, rivers, roads, railways, protectedAreas, places, municipalities] = await Promise.all([
+  const [s, boundary, patches, rivers, roads, railways, protectedAreas, places, municipalities, natura2000] = await Promise.all([
     load('summary.json'), load('boundary.json'), load('patches.json'),
-    ...['rivers', 'roads', 'railways', 'protected', 'places', 'municipalities'].map(n => load(`${n}.json`, true))]);
+    ...['rivers', 'roads', 'railways', 'protected', 'places', 'municipalities', 'natura2000'].map(n => load(`${n}.json`, true))]);
   summary = s;
-  shared = {boundary, patches, rivers, roads, railways, protected: protectedAreas, places, municipalities};
+  shared = {boundary, patches, rivers, roads, railways, protected: protectedAreas, places, municipalities, natura2000};
   init();
 }
 
@@ -180,10 +180,13 @@ function init() {
   if (summary.download) $('download').href = /^https?:/.test(summary.download) ? summary.download : areaUrl(summary.download); else $('download').hidden = true;
   document.querySelectorAll('.legend input').forEach(box => box.addEventListener('change', () => {
     const ids = {patches: ['patches'], links: ['links'], corridors: ['corridors', 'corridors-casing', 'corridors-hit', 'corridor-active', 'bands', 'band-active', 'pinch'],
-      protected: ['protected-fill', 'protected-line']}[box.dataset.layer];
+      protected: ['protected-fill', 'protected-line'], natura2000: ['natura-fill', 'natura-line']}[box.dataset.layer];
     if (mapReady) ids.forEach(id => map.setLayoutProperty(id, 'visibility', box.checked ? 'visible' : 'none'));
     if (box.dataset.layer === 'corridors') rankMarkers.forEach(m => { m.getElement().hidden = !box.checked; });
   }));
+  $('natura-key').hidden = !shared.natura2000.features.length;
+  $('report').href = `rapporto.html#${AREA}`;
+  $('sim-open').addEventListener('click', () => startSimulator());
   initMap();
   route();
 }
@@ -316,7 +319,9 @@ function renderComune() {
   if (!f) return;
   const q = f.properties;
   const count = key === ALL ? null : ranked.filter(x => (x.properties.municipalities || []).includes(comune)).length;
-  $('comune-card').innerHTML = `<div><b>${esc(q.name)}</b> · ${esc(num(q.area_km2, 1))} km² · bosco ${esc(num(q.forest_ha))} ha (${esc(pct(q.forest_pct))})${count != null ? ` · ${count} ${count === 1 ? 'corridoio' : 'corridoi'} per ${esc(summary.profiles[key].name.toLowerCase())}` : ''}</div>
+  const species = q.species && typeof q.species === 'string' ? JSON.parse(q.species) : q.species;
+  const plants = species?.trees ? `<div class="plants">Quota media ${esc(num(q.elevation_m))} m, fascia ${esc(q.belt)}. Alberi adatti: ${species.trees.map(s => `<i>${esc(s)}</i>`).join(', ')}${species.shrubs ? `; arbusti: ${species.shrubs.map(s => `<i>${esc(s)}</i>`).join(', ')}` : ''}.</div>` : '';
+  $('comune-card').innerHTML = `<div><b>${esc(q.name)}</b> · ${esc(num(q.area_km2, 1))} km² · bosco ${esc(num(q.forest_ha))} ha (${esc(pct(q.forest_pct))})${count != null ? ` · ${count} ${count === 1 ? 'corridoio' : 'corridoi'} per ${esc(summary.profiles[key].name.toLowerCase())}` : ''}${plants}</div>
     <button type="button" aria-label="Togli il filtro per comune">✕</button>`;
   $('comune-card').querySelector('button').addEventListener('click', () => setComune(''));
 }
@@ -411,6 +416,7 @@ function select(idx, updateHash = true) {
     <h3>Uso del suolo lungo il percorso</h3>
     <div class="bar">${lc.map(([k, v]) => `<span style="width:${Number(v)}%;background:${LC_COLORS[k] || GREY}" title="${esc(k)}"></span>`).join('')}</div>
     <div class="chips">${lc.map(([k, v]) => `<span><i style="background:${LC_COLORS[k] || GREY}"></i>${esc(k)} ${esc(num(v))}%</span>`).join('')}</div>
+    ${naturaSection(c)}
     <h3>Specie native consigliate</h3>
     <div class="species">${species}<p><small>Liste indicative per la fascia altitudinale, da verificare sulla ${esc(summary.config.planting.reference || 'cartografia forestale locale')}.</small></p></div>
     ${report}
@@ -507,6 +513,95 @@ function closeSheet(updateHash = true) {
   if (mapReady) highlight();
 }
 
+function naturaSection(c) {
+  const sites = typeof c.natura2000 === 'string' ? JSON.parse(c.natura2000) : c.natura2000;
+  if (!sites?.length) return '';
+  const kind = {A: 'ZPS', B: 'SIC/ZSC', C: 'SIC/ZSC e ZPS'};
+  return `<h3>Siti Natura 2000 vicini</h3><div class="natura">${sites.map(s => `<p><b>${esc(s.name)}</b> <small>${esc(s.code)}${kind[s.type] ? ' · ' + kind[s.type] : ''}</small>${s.habitats?.length ? `<br>${s.habitats.map(h => `${esc(h[0])} ${esc(h[1])}`).join('; ')}` : ''}</p>`).join('')}
+    <p><small>Habitat principali dichiarati nei formulari dei siti (EEA). Gli habitat forestali (codici 9xxx) indicano le specie più coerenti da piantare vicino al sito.</small></p></div>`;
+}
+
+// ---------- corridor simulator ----------
+// The user picks two patches on the map and describes the ground to restore; the browser computes the
+// new connectivity exactly as the pipeline does for one improved link (all-pairs update of the network).
+
+let sim = null;
+
+async function startSimulator() {
+  const net = await load(`${key}/network.json`, true);
+  if (!net.dist) { $('sim').innerHTML = '<p>Il simulatore non è disponibile per questa specie: la rete ha troppe macchie.</p>'; $('sim').hidden = false; return; }
+  closeSheet(false);
+  sim = {net, picks: []};
+  $('sim').hidden = false;
+  $('sim').innerHTML = '<p><b>Simula un corridoio.</b> Clicca sulla mappa il bordo della prima macchia di bosco, poi quello della seconda.</p><button type="button" id="sim-cancel">Annulla</button>';
+  $('sim-cancel').addEventListener('click', stopSimulator);
+  if (mapReady) map.getCanvas().style.cursor = 'crosshair';
+}
+
+function stopSimulator() {
+  sim = null;
+  $('sim').hidden = true;
+  if (mapReady) { map.getSource('sim').setData(EMPTY); map.getCanvas().style.cursor = ''; }
+}
+
+function simClick(e) {
+  if (!sim || sim.picks.length >= 2) return false;
+  const [f] = map.queryRenderedFeatures(e.point, {layers: ['patches']});
+  const idx = f ? sim.net.ids[f.properties.id] ?? -1 : -1;
+  if (idx < 0) { $('sim').querySelector('p').innerHTML = '<b>Simula un corridoio.</b> Qui non c\'è una macchia di bosco abbastanza grande per questa specie: clicca dentro una macchia verde.'; return true; }
+  if (sim.picks.length && sim.picks[0].idx === idx) return true;
+  sim.picks.push({idx, lngLat: [e.lngLat.lng, e.lngLat.lat]});
+  map.getSource('sim').setData({type: 'FeatureCollection', features: [
+    ...sim.picks.map(p => ({type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: p.lngLat}})),
+    ...(sim.picks.length === 2 ? [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: sim.picks.map(p => p.lngLat)}}] : [])]});
+  if (sim.picks.length === 2) simForm();
+  return true;
+}
+
+function metres([lon1, lat1], [lon2, lat2]) {
+  const r = Math.PI / 180, a = Math.sin((lat2 - lat1) * r / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(a));
+}
+
+function simForm() {
+  const r = summary.config.restoration;
+  const names = {20: 'Arbusteto', 30: 'Prateria', 40: 'Seminativo', 60: 'Suolo nudo', 200: 'Frutteti e vigneti'};
+  const kinds = Object.keys(r.crossing_cost);
+  $('sim').innerHTML = `<p><b>Corridoio simulato</b> di ${esc(km(metres(sim.picks[0].lngLat, sim.picks[1].lngLat)))} in linea d'aria.</p>
+    <label>Terreno da riforestare <select id="sim-ground">${Object.keys(r.cost_per_ha).map(k => `<option value="${k}"${k === '40' ? ' selected' : ''}>${esc(names[k] || k)} (${esc(eur(r.cost_per_ha[k]))}/ha)</option>`).join('')}</select></label>
+    <div class="sim-cross">${kinds.map(k => `<label>${esc(KIND[k] || k)} <input type="number" min="0" max="9" value="0" data-kind="${k}"></label>`).join('')}</div>
+    <div id="sim-out"></div><button type="button" id="sim-cancel">Chiudi</button>`;
+  $('sim').querySelectorAll('select, input').forEach(el => el.addEventListener('input', simCompute));
+  $('sim-cancel').addEventListener('click', stopSimulator);
+  simCompute();
+}
+
+function simCompute() {
+  const {net, picks: [p, q]} = sim, r = summary.config.restoration;
+  const len = metres(p.lngLat, q.lngLat), u = p.idx, v = q.idx, n = net.areas.length, theta = net.theta;
+  const crossings = [...$('sim').querySelectorAll('input[data-kind]')].map(el => [el.dataset.kind, Math.max(0, Number(el.value) || 0)]);
+  const cost = len * r.corridor_width_m / 1e4 * r.cost_per_ha[$('sim-ground').value] + crossings.reduce((a, [k, m]) => a + m * r.crossing_cost[k], 0);
+  const dNew = len;  // restored to forest (resistance 1) along the line; crossings are assumed passable once built
+  const D = (i, j) => (i === j ? 0 : net.dist[i][j] < 0 ? Infinity : net.dist[i][j]);
+  let pc0 = 0, pc1 = 0;
+  for (let i = 0; i < n; i++) {
+    const ai = net.areas[i], diu = D(i, u), div = D(i, v);
+    for (let j = 0; j < n; j++) {
+      const d = D(i, j), aa = ai * net.areas[j];
+      pc0 += aa * Math.exp(-theta * d);
+      pc1 += aa * Math.exp(-theta * Math.min(d, diu + dNew + D(v, j), div + dNew + D(u, j)));
+    }
+  }
+  const gain = 100 * (pc1 - pc0) / pc0, before = Math.exp(-theta * D(u, v)), after = Math.exp(-theta * Math.min(D(u, v), dNew));
+  const best = ranked[0]?.properties, ratio = best && cost > 0 ? (gain / cost) / (best.gain_pct / best.cost_eur) : null;
+  $('sim-out').innerHTML = `<dl><dt>Costo indicativo</dt><dd>${esc(eur(cost))}</dd>
+    <dt>Probabilità di passaggio</dt><dd>${esc(pct(100 * before))} → ${esc(pct(100 * after))}</dd>
+    <dt>Guadagno di connettività</dt><dd>+${esc(pct(gain))}</dd>
+    <dt>Bosco connesso equivalente</dt><dd>+${esc(num(Math.sqrt(pc1) - Math.sqrt(pc0)))} ha</dd></dl>
+    ${ratio != null ? `<p class="result">Per ogni euro rende ${ratio >= 1 ? `${esc(num(ratio, 1))} volte` : `il ${esc(pct(100 * ratio))}`} rispetto al corridoio n. 1 proposto.</p>` : ''}
+    <p><small>Stima semplificata: linea retta riforestata con la larghezza standard dei corridoi; per un progetto serve il calcolo completo.</small></p>`;
+}
+
 // ---------- map ----------
 
 function initMap() {
@@ -540,6 +635,8 @@ function initMap() {
     const add = layer => map.addLayer(layer);
     add({id: 'protected-fill', type: 'fill', source: 'protected', paint: {'fill-color': '#3d6b2a', 'fill-opacity': 0.06}});
     add({id: 'protected-line', type: 'line', source: 'protected', paint: {'line-color': '#3d6b2a', 'line-width': 1.2, 'line-dasharray': [3, 2], 'line-opacity': 0.7}});
+    add({id: 'natura-fill', type: 'fill', source: 'natura2000', paint: {'fill-color': '#6b4fa0', 'fill-opacity': 0.08}});
+    add({id: 'natura-line', type: 'line', source: 'natura2000', paint: {'line-color': '#6b4fa0', 'line-width': 1.2, 'line-opacity': 0.8}});
     add({id: 'rivers', type: 'line', source: 'rivers', paint: {'line-color': '#3f7fb5', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 2.5]}});
     add({id: 'railways', type: 'line', source: 'railways', paint: {'line-color': '#3a3a3a', 'line-width': 1.2, 'line-dasharray': [4, 2]}});
     add({id: 'roads-minor', type: 'line', source: 'roads', filter: ['in', ['get', 'highway'], ['literal', ['primary', 'secondary']]],
@@ -568,7 +665,11 @@ function initMap() {
       paint: {'line-color': '#ffffff', 'line-width': ['+', 4, ['*', 2, ['get', 'n']]]}});
     add({id: 'all', type: 'line', source: 'all', layout: {'line-cap': 'round', visibility: 'none'},
       paint: {'line-color': ['get', 'color'], 'line-width': ['+', 1, ['*', 2, ['get', 'n']]]}});
-    map.on('click', 'corridors-hit', e => select(e.features[0].properties.idx));
+    map.addSource('sim', {type: 'geojson', data: EMPTY});
+    add({id: 'sim-line', type: 'line', source: 'sim', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#1d2620', 'line-width': 4, 'line-dasharray': [1.5, 1]}});
+    add({id: 'sim-points', type: 'circle', source: 'sim', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-radius': 6, 'circle-color': '#ffd23f', 'circle-stroke-color': '#1d2620', 'circle-stroke-width': 2}});
+    map.on('click', e => { simClick(e); });
+    map.on('click', 'corridors-hit', e => { if (!sim) select(e.features[0].properties.idx); });
     map.on('click', 'all', e => go(e.features[0].properties.profile, e.features[0].properties.rank));
     for (const id of ['corridors-hit', 'all']) {
       map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });

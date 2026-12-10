@@ -134,3 +134,18 @@ footer{font-size:13px;color:var(--muted);margin-top:auto}footer p{margin:0 0 6px
   .app,.mapwrap{display:block}
   .sheet{position:static;width:auto;border:0;box-shadow:none;overflow:visible}
 }
+
+/* tools, simulator, Natura 2000, plants */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools button,.sim button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.tools a{font-weight:600}
+.sim{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+.sim p{margin:0 0 8px}.sim label{display:block;margin:6px 0}
+.sim select,.sim input{font:inherit;margin-left:6px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.sim input{width:4em}.sim-cross{display:flex;flex-wrap:wrap;gap:0 14px}
+.sim dl{margin:8px 0}
+.plants{font-size:14px;color:var(--muted);margin-top:4px}
+.natura p{margin:2px 0 8px;font-size:15px}
+.k-natura{border:2px solid #6b4fa0;background:rgb(107 79 160/.12);height:12px}
+body.all .tools,body.italy .tools{display:none}
+.legal-link{font-size:12px}

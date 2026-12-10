@@ -68,6 +68,25 @@ def write_profile(out_dir, result, crs):
     return {"collegamenti": links, "corridoi": corridors, "fasce": band_gdf, "strozzature": point_gdf}
 
 
+def write_network(out_dir, result, shared_labels, max_patches):
+    """network.json for the corridor simulator in the browser: patch areas, effective distances between
+    all patches (-1 if unreachable) and, for each patch id of patches.json, the patch index of this
+    profile (-1 if below its minimum area). Skipped for networks larger than max_patches."""
+    n = len(result["areas"])
+    path = out_dir / "network.json"
+    if n > max_patches:
+        path.unlink(missing_ok=True)
+        return False
+    ids = np.full(int(shared_labels.max()) + 1, -1, dtype=int)
+    ids[shared_labels.ravel()] = result["labels"].ravel() - 1
+    ids[0] = -1
+    dist = np.where(np.isfinite(result["dist"]), np.round(result["dist"]), -1).astype(int)
+    data = {"theta": result["theta"], "areas": [round(float(a), 1) for a in result["areas"]],
+            "dist": dist.tolist(), "ids": ids.tolist()}
+    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    return True
+
+
 def write_gpkg(path, layers):
     """One GeoPackage for GIS users, in the grid CRS; lists and dicts become JSON text."""
     path.unlink(missing_ok=True)
@@ -102,6 +121,7 @@ def overlays(layers, tolerance_m):
     return {"rivers": keep(layers.get("rivers"), ["name"], lines),
             "roads": keep(roads, ["name", "highway"], lines),
             "railways": keep(layers.get("railways"), ["name"], lines),
+            "natura2000": keep(layers.get("natura2000"), ["code", "name", "type"], polys),
             "protected": keep(layers.get("protected"), ["name"], polys),
             "places": places}
 
@@ -112,9 +132,12 @@ def write_shared(out_dir, area_utm, labels, areas, transform, crs, layers, corne
     patches = patch_polygons(labels, areas, transform, crs)
     write_geojson(boundary, out_dir / "boundary.json")
     write_geojson(patches, out_dir / "patches.json")
+    attribution = list(ATTRIBUTION)
     for name, gdf in overlays(layers, transform.a).items():
         if gdf is not None:
             write_geojson(gdf, out_dir / f"{name}.json")
+    if layers.get("natura2000") is not None:
+        attribution.append("Natura 2000: © European Union, DG Environment, via EEA (CC BY 4.0)")
     if municipalities is not None:
         m = municipalities.copy()
         m["geometry"] = m.geometry.simplify(transform.a)
@@ -122,7 +145,7 @@ def write_shared(out_dir, area_utm, labels, areas, transform, crs, layers, corne
     tiles = cfg["tiles"]
     summary = {
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "attribution": ATTRIBUTION,
+        "attribution": attribution,
         "basemap": {"url": "basemap.jpg", "coordinates": corners},
         "tiles": {"url": "tiles/{z}/{x}/{y}.jpg", "minzoom": tiles["min_zoom"], "maxzoom": tiles["max_zoom"]},
         "download": f"joint_forests_{cfg['area']['slug']}.gpkg" if "area" in cfg else None,

@@ -109,9 +109,19 @@ river = 50
 roads = { motorway = 2000, trunk = 500, primary = 100, secondary = 20 }
 railway = 100
 
+[natura2000]
+# EEA Natura 2000, version end 2023 (CC BY 4.0, Directorate-General for Environment): site boundaries and
+# the habitat types of their standard data forms. Optional: without them the sheets omit this part.
+vector_url = "https://sdi.eea.europa.eu/data/be2142b0-7dc4-42e3-afac-f7cc5f1a9ac6"
+tabular_url = "https://sdi.eea.europa.eu/data/5a2409fc-6ded-45d4-a161-5278c3c2e3a7"
+country = "IT"
+
 [site]
 # The web site keeps background tiles up to this zoom (about 50 m per pixel at 11); packages keep all.
 max_zoom = 11
+# The corridor simulator needs every distance between patches in the browser; above this many patches
+# a profile has no simulator (the file would be too large).
+simulator_max_patches = 600
 
 [band]
 # Least-cost corridor band: cells outside patches through which a route costs at most the least cost
